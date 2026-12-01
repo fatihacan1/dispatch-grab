@@ -7,6 +7,16 @@ const api = (p, opts = {}) => fetch(p, { headers: { 'content-type': 'application
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ago = t => { const s = (Date.now() - t) / 1000; if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s / 60)} min ago`; if (s < 86400) return `${Math.floor(s / 3600)} h ago`; return new Date(t).toLocaleDateString(); };
 const size = b => b > 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
+// Copy that works inside Dispatch's frame too: the Clipboard API, then the old copy command, then Grab itself.
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  try {
+    const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0;left:-9999px';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (ok) return true;
+  } catch {}
+  const r = await api('/api/clipboard', { method: 'POST', body: { text } }).catch(() => null);
+  return !!r?.ok;
+}
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2600); }
 
 const ICON = {
@@ -150,7 +160,7 @@ $('#grid').addEventListener('click', async e => {
   const act = b.dataset.act;
   if (act === 'view') { if (j.files.length) openViewer(j, Math.max(0, j.files.findIndex(f => f.type !== 'audio'))); }
   if (act === 'open') void api(`/api/jobs/${id}/open`, { method: 'POST' });
-  if (act === 'copy') { await navigator.clipboard.writeText(j.files.length === 1 ? j.files[0].path : j.files.map(f => f.path).join('\n')).catch(() => {}); toast(j.files.length === 1 ? 'Path copied' : `${j.files.length} paths copied`); }
+  if (act === 'copy') { const ok = await copyText(j.files.length === 1 ? j.files[0].path : j.files.map(f => f.path).join('\n')); toast(!ok ? 'Could not copy' : j.files.length === 1 ? 'Path copied' : `${j.files.length} paths copied`); }
   if (act === 'retry') { const r = await api(`/api/jobs/${id}/retry`, { method: 'POST' }); if (r.job) { jobs.set(id, r.job); render(); } }
   if (act === 'cancel') void api(`/api/jobs/${id}/cancel`, { method: 'POST' });
   if (act === 'delete') { await api(`/api/jobs/${id}${e.shiftKey ? '?files=1' : ''}`, { method: 'DELETE' }); jobs.delete(id); render(); toast(e.shiftKey ? 'Removed with its files' : 'Removed from the list (files kept)'); }
@@ -188,8 +198,8 @@ $('#v-close').addEventListener('click', closeViewer);
 $('#v-prev').addEventListener('click', () => show(vi - 1));
 $('#v-next').addEventListener('click', () => show(vi + 1));
 $('#v-strip').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) show(Number(b.dataset.i)); });
-$('#v-folder').addEventListener('click', () => vj && void api(`/api/jobs/${vj.id}/open`, { method: 'POST' }));
-$('#v-copy').addEventListener('click', async () => { if (!vj) return; await navigator.clipboard.writeText(vj.files[vi].path).catch(() => {}); toast('Path copied'); });
+$('#v-folder').addEventListener('click', () => vj && void api(`/api/jobs/${vj.id}/open`, { method: 'POST', body: { index: vi } }));
+$('#v-copy').addEventListener('click', async () => { if (!vj) return; toast(await copyText(vj.files[vi].path) ? 'Path copied' : 'Could not copy'); });
 $('#v-stage').addEventListener('click', e => { if (e.target === e.currentTarget) closeViewer(); });
 document.addEventListener('keydown', e => {
   if ($('#viewer').hidden) return;

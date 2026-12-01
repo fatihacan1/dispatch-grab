@@ -112,8 +112,9 @@ button { cursor: pointer; }
 .v-actions { display: flex; gap: 6px; flex: none; }
 .v-actions a, .v-actions button { border: 0; background: var(--surface); color: var(--text-2); padding: 7px 14px; border-radius: 999px; font-size: 13px; text-decoration: none; transition: color 160ms, background 160ms; }
 .v-actions a:hover, .v-actions button:hover { background: var(--raised); color: var(--text); }
-.v-stage { position: relative; min-height: 0; display: grid; place-items: center; padding: 0 72px; }
-.v-stage img, .v-stage video { max-width: 100%; max-height: 100%; border-radius: 10px; animation: v-in 320ms var(--pop); }
+/* the media always fits the space between the bar and the strip, whatever its shape (9:16 reels too) */
+.v-stage { position: relative; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 0 72px 12px; }
+.v-stage img, .v-stage video { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 10px; animation: v-in 320ms var(--pop); }
 .v-stage audio { width: min(560px, 90%); }
 @keyframes v-in { from { opacity: 0; transform: scale(.97); } }
 .v-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border: 0; border-radius: 999px; background: var(--surface); color: var(--text); font-size: 26px; line-height: 1; transition: background 160ms; }

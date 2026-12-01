@@ -76,6 +76,16 @@ const server = http.createServer(async (req, res) => {
   const p = u.pathname;
   try {
     if (p === '/help' || p === '/api/help') return send(res, 200, HELP, 'text/plain; charset=utf-8');
+    // the page's copy fallback (inside a frame without clipboard access)
+    if (p === '/api/clipboard' && req.method === 'POST') {
+      const { text } = await readBody(req);
+      if (typeof text !== 'string' || !text || text.length > 20000) return send(res, 400, { ok: false });
+      if (process.platform !== 'win32') return send(res, 501, { ok: false });
+      // the text travels as base64, so no quoting or console encoding can change it
+      const b64 = Buffer.from(text, 'utf8').toString('base64');
+      const ps = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Set-Clipboard -Value ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${b64}')))`], { windowsHide: true });
+      return ps.on('close', code => send(res, code === 0 ? 200 : 500, { ok: code === 0 }));
+    }
     if (p === '/api/status') return send(res, 200, { ok: true, ...tools.status() });
     if (p === '/api/settings') {
       if (req.method === 'POST') return send(res, 200, { ok: true, settings: jobs.setSettings(await readBody(req)) });
@@ -100,8 +110,10 @@ const server = http.createServer(async (req, res) => {
       if (action === 'cancel') return send(res, 200, { ok: jobs.cancel(id) });
       if (action === 'open') {
         const j = jobs.getFull(id); if (!j) return send(res, 404, { ok: false });
-        const target = j.files[0]?.path || j.dir;
-        if (process.platform === 'win32') spawn('explorer.exe', j.files[0] ? [`/select,${target}`] : [target], { detached: true, windowsHide: false }).unref();
+        const { index } = await readBody(req);
+        const file = j.files[Number(index) || 0] || j.files[0];
+        // explorer wants /select,"path" as one raw argument; Node's own quoting breaks paths with spaces
+        if (process.platform === 'win32') spawn('explorer.exe', [file ? `/select,"${file.path}"` : `"${j.dir}"`], { detached: true, windowsHide: false, windowsVerbatimArguments: true }).unref();
         else spawn(process.platform === 'darwin' ? 'open' : 'xdg-open', [j.dir], { detached: true }).unref();
         return send(res, 200, { ok: true });
       }
