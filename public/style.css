@@ -20,6 +20,7 @@ button { cursor: pointer; }
 [hidden] { display: none !important; }
 
 .app { min-height: 100%; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.app > * { min-width: 0; max-width: 100%; }
 
 /* top: brand, the paste bar, settings */
 .top { display: flex; align-items: center; gap: 12px; }
@@ -42,7 +43,7 @@ button { cursor: pointer; }
 
 /* filters */
 .filters { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.tabs { display: flex; gap: 2px; padding: 4px; background: var(--surface); border-radius: 999px; overflow-x: auto; scrollbar-width: none; }
+.tabs { display: flex; gap: 2px; padding: 4px; min-width: 0; max-width: 100%; background: var(--surface); border-radius: 999px; overflow-x: auto; scrollbar-width: none; }
 .tabs button { border: 0; background: transparent; color: var(--text-2); padding: 6px 14px; border-radius: 999px; white-space: nowrap; transition: color 160ms, background 160ms; }
 .tabs button:hover { color: var(--text); }
 .tabs button[aria-selected="true"] { background: var(--selected); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong); }
@@ -76,13 +77,19 @@ button { cursor: pointer; }
 .card.indeterminate .shot .bar i { width: 30%; animation: sweep 1.2s ease-in-out infinite; }
 @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 
-.info { padding: 0 8px; min-width: 0; }
-.title { margin: 0; font-weight: 500; font-size: 13.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; min-height: 2.7em; }
+/* every card is the same size: the text block has a fixed height, long titles clamp */
+.info { padding: 0 8px; min-width: 0; height: 62px; overflow: hidden; }
+.title { margin: 0; font-weight: 500; font-size: 13.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; height: 2.7em; }
 .meta { margin-top: 4px; color: var(--text-3); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meta b { font-weight: 500; color: var(--text-2); }
-.err { margin-top: 6px; color: var(--danger); font-size: 12px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.hint { margin-top: 4px; color: var(--text-2); font-size: 12px; line-height: 1.4; }
-.hint button { border: 0; background: none; padding: 0; color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
+/* failed: said calmly inside the preview, in the page's own colors */
+.shot .fail { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 6px; padding: 16px; text-align: left; }
+.shot .fail b { font: 700 22px/1.05 var(--font-display); letter-spacing: .03em; text-transform: uppercase; color: var(--text); }
+.shot .fail > span { color: var(--text-2); font-size: 12.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.shot .fail .fail-act { margin-top: 6px; border: 0; padding: 7px 14px; border-radius: 999px; background: var(--raised); color: var(--text); font-size: 12.5px; font-weight: 500; transition: background 160ms; }
+.shot .fail .fail-act:hover { background: var(--selected); }
+.card:hover .shot .fail .fail-act { background: var(--selected); }
+.shot[data-act] { cursor: pointer; }
 
 /* actions fade in on hover / focus */
 .acts { position: absolute; top: 14px; right: 14px; display: flex; gap: 4px; opacity: 0; transform: translateY(-4px); transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
@@ -137,12 +144,29 @@ button { cursor: pointer; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--raised); color: var(--text); padding: 10px 16px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 0 0 1px var(--line-strong); font-size: 13px; z-index: 30; animation: toast 260ms var(--pop); }
 @keyframes toast { from { opacity: 0; transform: translate(-50%, 8px); } }
 
-@media (max-width: 720px) {
-  .top { flex-wrap: wrap; }
-  .paste { order: 3; flex-basis: 100%; border-radius: 22px; flex-wrap: wrap; padding: 8px 8px 8px 16px; }
-  .paste textarea { flex-basis: 100%; }
+@media (max-width: 860px) {
+  .top { flex-wrap: wrap; row-gap: 10px; }
   .brand { flex: 1; }
-  .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .paste { order: 3; flex-basis: 100%; }
+  .filters { flex-direction: column; align-items: stretch; }
+  #search { width: 100%; }
+}
+@media (max-width: 560px) {
+  .app { padding: 12px; gap: 10px; }
+  .paste { flex-wrap: wrap; border-radius: 22px; padding: 8px 8px 8px 16px; }
+  .paste textarea { flex-basis: 100%; }
+  .kind { flex: 1; }
+  .kind button { flex: 1; padding: 6px 4px; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .card { border-radius: 18px; padding: 4px 4px 10px; }
+  .shot { border-radius: 14px; }
+  .shot .pct { font-size: 32px; }
+  .shot .fail { padding: 12px; }
+  .shot .fail b { font-size: 18px; }
+  .shot .fail > span { -webkit-line-clamp: 3; }
+  .acts { opacity: 1; transform: none; top: 10px; right: 10px; }
+  .v-top { flex-wrap: wrap; }
+  .v-actions { flex-wrap: wrap; }
   .v-stage { padding: 0 8px; }
   .v-nav { display: none; }
 }

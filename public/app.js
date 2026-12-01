@@ -37,6 +37,17 @@ function countLabel(j) {
   return parts.join(' · ') + (total ? ` · ${size(total)}` : '');
 }
 
+// A failed download in plain words: a short head and one calm line, never the raw tool output in red.
+function failure(j) {
+  const e = String(j.error || '');
+  if (j.status === 'canceled') return { head: 'Stopped', body: 'Download it again when you want it.', action: 'retry', label: 'Download again' };
+  if (j.hint) return { head: 'Needs your login', body: `${j.site} only shows this post to a signed-in account.`, action: 'settings', label: 'Choose browser' };
+  if (/not[ _]found|404|deleted|does not exist|wrong/i.test(e)) return { head: 'Post not found', body: 'It was deleted, made private, or the link is wrong.', action: 'retry', label: 'Try again' };
+  if (/no (video|media|photos)|nothing to download|no photos or videos/i.test(e)) return { head: 'Nothing to save', body: 'This post has no video or pictures.', action: 'retry', label: 'Try again' };
+  if (/unsupported url/i.test(e)) return { head: 'Site not supported', body: 'Grab cannot read this site yet.', action: '', label: '' };
+  return { head: 'Could not download', body: e.replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 140) || 'Something went wrong.', action: 'retry', label: 'Try again' };
+}
+
 function shotHtml(j) {
   if (j.status === 'done' && j.files.length) {
     const i = Math.max(0, j.files.findIndex(f => f.poster || f.type === 'image'));
@@ -46,7 +57,8 @@ function shotHtml(j) {
   }
   if (j.status === 'queued') return `<span class="pct">Waiting</span><span class="bar"><i></i></span>`;
   if (j.status === 'running') return `<span class="pct">${j.progress ? Math.floor(j.progress) + '%' : ''}</span><span class="bar"><i style="--p:${j.progress}%"></i></span>`;
-  return `<span class="noimg">${j.status === 'canceled' ? 'Stopped' : esc(j.site)}</span>`;
+  const f = failure(j);
+  return `<span class="fail"><b>${esc(f.head)}</b><span>${esc(f.body)}</span>${f.action ? `<button type="button" class="fail-act" data-act="${f.action}">${esc(f.label)}</button>` : ''}</span>`;
 }
 
 function cardHtml(j) {
@@ -62,10 +74,9 @@ function cardHtml(j) {
     working && `<button type="button" data-act="cancel" aria-label="Stop" title="Stop">${ICON.stop}</button>`,
     !working && `<button type="button" class="danger" data-act="delete" aria-label="Remove" title="Remove (Shift: also delete the files)">${ICON.trash}</button>`,
   ].filter(Boolean).join('');
-  return `<button type="button" class="shot${j.files.every(f => f.type === 'audio') && j.files.length ? ' audio' : ''}" data-act="view" aria-label="Open ${esc(title)}" ${j.files.length ? '' : 'tabindex="-1"'}>${shotHtml(j)}</button>
+  return `<div class="shot${j.files.every(f => f.type === 'audio') && j.files.length ? ' audio' : ''}" ${j.files.length ? `data-act="view" role="button" tabindex="0" aria-label="Open ${esc(title)}"` : ''}>${shotHtml(j)}</div>
     <div class="acts">${acts}</div>
-    <div class="info"><p class="title" title="${esc(title)}">${esc(title)}</p><div class="meta">${meta}</div>
-    ${j.status === 'error' ? `<div class="err">${esc(j.error)}</div>${j.hint ? `<div class="hint">${esc(j.hint)} <button type="button" data-act="settings">Settings</button></div>` : ''}` : ''}</div>`;
+    <div class="info"><p class="title" title="${esc(title)}">${esc(title)}</p><div class="meta">${meta}</div></div>`;
 }
 
 const cards = new Map();
@@ -78,7 +89,7 @@ function render() {
   let prev = null;
   for (const j of shown) {
     let el = cards.get(j.id);
-    const sig = `${j.status}|${Math.floor(j.progress)}|${j.speed}|${j.eta}|${j.title}|${j.author}|${j.files.length}|${j.error}|${j.hint}|${Math.floor((Date.now() - (j.finishedAt || j.createdAt)) / 60000)}`;
+    const sig = `${j.hint ? 1 : 0}|${j.status}|${Math.floor(j.progress)}|${j.speed}|${j.eta}|${j.title}|${j.author}|${j.files.length}|${j.error}|${j.hint}|${Math.floor((Date.now() - (j.finishedAt || j.createdAt)) / 60000)}`;
     if (!el) { el = document.createElement('article'); el.dataset.id = j.id; cards.set(j.id, el); }
     if (el.dataset.sig !== sig) {
       const running = j.status === 'running' && el.dataset.status === 'running' && el.querySelector('.bar i');
@@ -145,6 +156,7 @@ $('#grid').addEventListener('click', async e => {
   if (act === 'delete') { await api(`/api/jobs/${id}${e.shiftKey ? '?files=1' : ''}`, { method: 'DELETE' }); jobs.delete(id); render(); toast(e.shiftKey ? 'Removed with its files' : 'Removed from the list (files kept)'); }
   if (act === 'settings') openSettings();
 });
+$('#grid').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.shot[data-act]')) { e.preventDefault(); e.target.click(); } });
 // hovering a video card plays it, muted
 $('#grid').addEventListener('pointerover', e => {
   const shot = e.target.closest('.shot'); if (!shot || shot.querySelector('video')) return;

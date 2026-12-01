@@ -7,14 +7,14 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v=2">
 </head>
 <body>
 <div class="app">
   <header class="top">
     <h1 class="brand">Grab</h1>
     <form class="paste" id="paste" autocomplete="off">
-      <textarea id="links" rows="1" placeholder="Paste a link, a share link, or a whole message with links" aria-label="Links to download"></textarea>
+      <textarea id="links" rows="1" placeholder="Paste a link or a message with links" aria-label="Links to download"></textarea>
       <div class="kind" role="radiogroup" aria-label="What to get">
         <button type="button" role="radio" aria-checked="true" data-kind="auto" title="Video when there is one, else the pictures">Auto</button>
         <button type="button" role="radio" aria-checked="false" data-kind="video">Video</button>
@@ -77,6 +77,6 @@
 </dialog>
 
 <div class="toast" id="toast" role="status" hidden></div>
-<script type="module" src="/app.js"></script>
+<script type="module" src="/app.js?v=2"></script>
 </body>
 </html>

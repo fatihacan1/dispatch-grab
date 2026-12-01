@@ -56,7 +56,9 @@ function serveFile(req, res, file) {
     res.writeHead(206, { 'content-type': type, 'content-length': end - start + 1, 'content-range': `bytes ${start}-${end}/${st.size}`, 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=3600' });
     return fs.createReadStream(file, { start, end }).pipe(res);
   }
-  res.writeHead(200, { 'content-type': type, 'content-length': st.size, 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=3600' });
+  // the page's own files always fresh; downloaded media may be cached
+  const cache = file.startsWith(PUBLIC) ? 'no-cache' : 'private, max-age=3600';
+  res.writeHead(200, { 'content-type': type, 'content-length': st.size, 'accept-ranges': 'bytes', 'cache-control': cache });
   fs.createReadStream(file).pipe(res);
 }
 
