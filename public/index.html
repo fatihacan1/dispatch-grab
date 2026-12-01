@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grab</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1 class="brand">Grab</h1>
+    <form class="paste" id="paste" autocomplete="off">
+      <textarea id="links" rows="1" placeholder="Paste a link, a share link, or a whole message with links" aria-label="Links to download"></textarea>
+      <div class="kind" role="radiogroup" aria-label="What to get">
+        <button type="button" role="radio" aria-checked="true" data-kind="auto" title="Video when there is one, else the pictures">Auto</button>
+        <button type="button" role="radio" aria-checked="false" data-kind="video">Video</button>
+        <button type="button" role="radio" aria-checked="false" data-kind="audio" title="Sound only, as MP3">Audio</button>
+        <button type="button" role="radio" aria-checked="false" data-kind="images">Images</button>
+      </div>
+      <button type="submit" class="go" id="go">Get</button>
+    </form>
+    <button type="button" class="icon-btn" id="open-settings" aria-label="Settings" title="Settings">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.3 2.6a1.7 1.7 0 0 1 3.4 0l.1.6a1.7 1.7 0 0 0 2.4 1l.6-.3a1.7 1.7 0 0 1 2.4 2.4l-.3.6a1.7 1.7 0 0 0 1 2.4l.6.1a1.7 1.7 0 0 1 0 3.4l-.6.1a1.7 1.7 0 0 0-1 2.4l.3.6a1.7 1.7 0 0 1-2.4 2.4l-.6-.3a1.7 1.7 0 0 0-2.4 1l-.1.6a1.7 1.7 0 0 1-3.4 0l-.1-.6a1.7 1.7 0 0 0-2.4-1l-.6.3a1.7 1.7 0 0 1-2.4-2.4l.3-.6a1.7 1.7 0 0 0-1-2.4l-.6-.1a1.7 1.7 0 0 1 0-3.4l.6-.1a1.7 1.7 0 0 0 1-2.4l-.3-.6A1.7 1.7 0 0 1 4.6 4l.6.3a1.7 1.7 0 0 0 2.4-1zM10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" fill="currentColor" fill-rule="evenodd"/></svg>
+    </button>
+  </header>
+
+  <nav class="filters" aria-label="Show">
+    <div class="tabs" role="tablist" id="tabs">
+      <button role="tab" aria-selected="true" data-f="all">All <span></span></button>
+      <button role="tab" aria-selected="false" data-f="video">Videos <span></span></button>
+      <button role="tab" aria-selected="false" data-f="image">Images <span></span></button>
+      <button role="tab" aria-selected="false" data-f="audio">Audio <span></span></button>
+      <button role="tab" aria-selected="false" data-f="active">Working <span></span></button>
+      <button role="tab" aria-selected="false" data-f="error">Failed <span></span></button>
+    </div>
+    <input type="search" id="search" placeholder="Search titles, sites, people" aria-label="Search downloads">
+  </nav>
+
+  <main id="grid" class="grid" aria-live="polite"></main>
+  <p id="empty" class="empty" hidden>Paste a link to start. Instagram, X, YouTube, TikTok, Reddit, Pinterest and about 1,800 more sites work.<br><span>Ctrl V anywhere on this page works too.</span></p>
+</div>
+
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="Viewer">
+  <div class="v-top">
+    <div class="v-title"><b id="v-title"></b><small id="v-meta"></small></div>
+    <div class="v-actions">
+      <a id="v-source" target="_blank" rel="noreferrer">Original</a>
+      <button type="button" id="v-folder">Show in folder</button>
+      <button type="button" id="v-copy">Copy path</button>
+      <button type="button" class="v-close" id="v-close" aria-label="Close">Close</button>
+    </div>
+  </div>
+  <div class="v-stage" id="v-stage"></div>
+  <button type="button" class="v-nav prev" id="v-prev" aria-label="Previous">‹</button>
+  <button type="button" class="v-nav next" id="v-next" aria-label="Next">›</button>
+  <div class="v-strip" id="v-strip"></div>
+</div>
+
+<dialog id="settings" class="settings">
+  <form method="dialog" id="settings-form">
+    <h2>Settings</h2>
+    <label><b>Download folder</b><input name="downloadDir" spellcheck="false"></label>
+    <label><b>Signed-in browser</b><span>Instagram, X, Reddit and private posts need your login. Grab reads that browser's cookies; on Windows Firefox works best (close Chrome first if you pick it).</span>
+      <select name="cookiesBrowser"><option value="">None</option><option value="firefox">Firefox</option><option value="chrome">Chrome</option><option value="edge">Edge</option><option value="brave">Brave</option><option value="opera">Opera</option><option value="vivaldi">Vivaldi</option></select></label>
+    <label><b>Or a cookies.txt file</b><span>Exported with a "Get cookies.txt" extension. Used before the browser.</span><input name="cookiesFile" spellcheck="false" placeholder="C:\path\to\cookies.txt"></label>
+    <div class="row2">
+      <label><b>Video quality</b><select name="maxHeight"><option value="0">Best</option><option value="2160">Up to 4K</option><option value="1440">Up to 1440p</option><option value="1080">Up to 1080p</option><option value="720">Up to 720p</option><option value="480">Up to 480p</option></select></label>
+      <label><b>At once</b><select name="concurrency"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+    </div>
+    <p class="versions" id="versions"></p>
+    <div class="s-actions"><button value="cancel" class="ghost">Cancel</button><button value="save" class="go" id="save-settings">Save</button></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
