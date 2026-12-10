@@ -75,6 +75,7 @@ const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, `http://127.0.0.1:${PORT}`);
   const p = u.pathname;
   try {
+    if (p === '/dispatch.json') return send(res, 200, { name: 'Grab', page: '/', icon: '/favicon.svg' });
     if (p === '/help' || p === '/api/help') return send(res, 200, HELP, 'text/plain; charset=utf-8');
     // the page's copy fallback (inside a frame without clipboard access)
     if (p === '/api/clipboard' && req.method === 'POST') {
