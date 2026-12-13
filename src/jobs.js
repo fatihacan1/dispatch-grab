@@ -44,8 +44,24 @@ const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => fs.wr
 const publicJob = j => { const { log, ...rest } = j; return rest; };
 const changed = j => { save(); events.emit('job', publicJob(j)); };
 
-export const list = () => [...jobs.values()].sort((a, b) => b.createdAt - a.createdAt).map(publicJob);
-export const get = id => { const j = jobs.get(id); return j ? publicJob(j) : null; };
+// Files the user deleted on disk are dropped from their download; a finished download with no file left is
+// forgotten, so the shelf never shows a broken picture for something that is gone.
+function prune() {
+  let dirty = false;
+  for (const j of [...jobs.values()]) {
+    if (j.status !== 'done' || !Array.isArray(j.files) || !j.files.length) continue;
+    const files = j.files.filter(f => f?.path && fs.existsSync(f.path));
+    for (const f of files) if (f.poster && !fs.existsSync(f.poster)) { delete f.poster; dirty = true; }
+    if (files.length === j.files.length) continue;
+    dirty = true;
+    if (files.length) j.files = files;
+    else { jobs.delete(j.id); events.emit('removed', { id: j.id }); }
+  }
+  if (dirty) save();
+}
+
+export const list = () => { prune(); return [...jobs.values()].sort((a, b) => b.createdAt - a.createdAt).map(publicJob); };
+export const get = id => { prune(); const j = jobs.get(id); return j ? publicJob(j) : null; };
 export const getFull = id => jobs.get(id) || null;
 
 const KINDS = ['auto', 'video', 'audio', 'images'];

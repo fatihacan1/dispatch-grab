@@ -235,3 +235,6 @@ let raf = 0; const scheduleRender = () => { if (!raf) raf = requestAnimationFram
 async function load() { const r = await api('/api/jobs').catch(() => null); if (!r?.ok) return; jobs.clear(); for (const j of r.jobs) jobs.set(j.id, j); render(); }
 void load(); connect();
 setInterval(render, 60000); // "5 min ago" stays true
+
+// A picture whose file disappeared after the shelf loaded: drop the broken image, keep the card.
+document.addEventListener('error', e => { if (e.target instanceof HTMLImageElement) e.target.remove(); }, true);
