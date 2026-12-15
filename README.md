@@ -27,3 +27,7 @@ On first start, yt-dlp and the gallery-dl standalone build are downloaded into `
 Install it from Tools > Market with one click. It gets its own button on the left rail, and agents can download links for you through its API (they read `GET /help` first).
 
 Only download what you have the right to.
+
+## License
+
+MIT. Use it, change it, ship it, sell it. See [LICENSE](LICENSE).

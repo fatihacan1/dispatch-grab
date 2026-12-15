@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Paste any link (Instagram, X, YouTube, TikTok, Reddit, Pinterest...) and get the video, images or audio. Live progress and previews; a local API for AI agents.",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "grab": "node src/server.js",
     "start": "node src/server.js",
@@ -12,5 +14,6 @@
   },
   "dependencies": {
     "ffmpeg-static": "^5.2.0"
-  }
+  },
+  "license": "MIT"
 }
